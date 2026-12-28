@@ -24,7 +24,7 @@ void count_words(std::istream& stream, Counter&);
 void print_topk(std::ostream& stream, const Counter&, const size_t k);
 
 
-/*
+
 
 int main(int argc, char* argv[]) {
     setlocale(LC_ALL, "RU");
@@ -78,8 +78,8 @@ int main(int argc, char* argv[]) {
     std::cout << "Время выполнения: " << elapsed.count() << " мкс\n";
 
     return 0;
-} */
-
+} 
+/*
 int main(int argc, char *argv[]) {
     setlocale(LC_ALL,"RU");
 
@@ -106,7 +106,7 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
-
+*/
 
 
 std::string tolower(const std::string& str) {
