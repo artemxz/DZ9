@@ -24,8 +24,6 @@ void count_words(std::istream& stream, Counter&);
 void print_topk(std::ostream& stream, const Counter&, const size_t k);
 
 
-
-
 int main(int argc, char* argv[]) {
     setlocale(LC_ALL, "RU");
 
@@ -36,7 +34,8 @@ int main(int argc, char* argv[]) {
 
     auto start = std::chrono::high_resolution_clock::now();
 
-    unsigned int max_threads = std::min(1u, std::thread::hardware_concurrency());
+    unsigned int max_threads = std::min(8u, std::thread::hardware_concurrency());
+
     std::cout << "Создаём " << max_threads << " потоков из "
         << std::thread::hardware_concurrency() << " доступных\n";
 
@@ -55,9 +54,11 @@ int main(int argc, char* argv[]) {
         threads.emplace_back([&, t, start_file, end_file]() {
             for (int i = start_file; i < end_file; ++i) {
                 std::ifstream input{ argv[i] };
-                if (input.is_open()) {
-                    count_words(input, local_dicts[t]);
+                if (!input.is_open()) {
+                    std::cerr << "Не удалось открыть файл: " << argv[i] << "\n";
+                    return;
                 }
+                count_words(input, local_dicts[t]);
             }
             });
     }
@@ -65,9 +66,9 @@ int main(int argc, char* argv[]) {
     for (auto& t : threads) {
         t.join();
     }
-    Counter final_dict;
-    for (const auto& local_dict : local_dicts) {
-        for (const auto& pair : local_dict) {
+    Counter final_dict = std::move(local_dicts[0]);
+    for (size_t i = 1; i < local_dicts.size(); ++i) {
+        for (const auto& pair : local_dicts[i]) {
             final_dict[pair.first] += pair.second;
         }
     }
@@ -78,7 +79,9 @@ int main(int argc, char* argv[]) {
     std::cout << "Время выполнения: " << elapsed.count() << " мкс\n";
 
     return 0;
-} 
+
+}
+
 /*
 int main(int argc, char *argv[]) {
     setlocale(LC_ALL,"RU");
@@ -105,8 +108,7 @@ int main(int argc, char *argv[]) {
     std::cout << "Время выполнения: " << elapsed.count() << " мкс\n";
 
     return 0;
-}
-*/
+}*/
 
 
 std::string tolower(const std::string& str) {
@@ -131,15 +133,14 @@ void print_topk(std::ostream& stream, const Counter& counter, const size_t k) {
         words.push_back(it);
     }
 
+    size_t actual_k = std::min(k, words.size());
     std::partial_sort(
-        std::begin(words), std::begin(words) + k, std::end(words),
+        std::begin(words), std::begin(words) + actual_k, std::end(words),
         [](auto lhs, auto& rhs) { return lhs->second > rhs->second; });
 
     std::for_each(
-        std::begin(words), std::begin(words) + k,
+        std::begin(words), std::begin(words) + actual_k,
         [&stream](const Counter::const_iterator& pair) {
-            stream << std::setw(4) << pair->second << " " << pair->first
-                << '\n';
+            stream << std::setw(4) << pair->second << " " << pair->first << '\n';
         });
 }
-
